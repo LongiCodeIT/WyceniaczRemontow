@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wyceniacz remontów — makiety</title>
+<!--
+  Static mockups of the MVP screens (see docs/spec.md).
+
+  How to extend:
+  - Each screen is a <section class="view" data-view="id" data-title="..." data-group="...">.
+    The side navigation is built from these attributes, so a new section appears there automatically.
+  - Any element with data-goto="id" switches to that screen (simple click-through prototype).
+  - Sample data: fictional company "Remonty Przykładowe", bathroom 2.0 × 1.8 m, height 2.5 m.
+-->
+<style>
+  :root {
+    --canvas: #e9ecf1;
+    --surface: #ffffff;
+    --surface-2: #f6f7f9;
+    --ink: #18212d;
+    --muted: #667085;
+    --line: #e3e6eb;
+    --brand: #0f5c57;
+    --brand-soft: #e3f1ef;
+    --accent: #b45309;
+    --accent-soft: #fff4e0;
+    --ok: #157f3d;
+    --ok-soft: #e5f5ea;
+    --danger: #b42318;
+    --danger-soft: #fdecea;
+    --info: #1d4ed8;
+    --info-soft: #e8efff;
+    --radius: 14px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--canvas); }
+  button, input, textarea { font: inherit; color: inherit; }
+
+  /* ---------- Page layout: navigation + stage ---------- */
+  .layout { display: grid; grid-template-columns: 270px 1fr; min-height: 100vh; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--line); padding: 24px 18px; position: sticky; top: 0; height: 100vh; overflow: auto; }
+  .sidebar h1 { font-size: 17px; margin: 0 0 4px; }
+  .sidebar p { font-size: 13px; color: var(--muted); margin: 0 0 20px; line-height: 1.45; }
+  .nav-group { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 0 6px; }
+  .nav-link { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  .nav-link:hover { background: var(--surface-2); }
+  .nav-link.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .toggle-all { margin-top: 22px; width: 100%; padding: 9px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; cursor: pointer; font-size: 13px; }
+
+  .stage { padding: 32px; display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; align-items: flex-start; }
+  .view { display: none; flex-direction: column; align-items: center; gap: 12px; }
+  .view.active, body.show-all .view { display: flex; }
+  .view-caption { font-size: 13px; color: var(--muted); max-width: 390px; text-align: center; line-height: 1.4; }
+  .view-caption strong { color: var(--ink); display: block; font-size: 15px; margin-bottom: 2px; }
+
+  /* ---------- Phone frame ---------- */
+  .phone { width: 390px; height: 844px; border: 10px solid #111; border-radius: 46px; background: var(--surface-2); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(16, 24, 40, .18); }
+  .statusbar { height: 40px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; font-size: 13px; font-weight: 600; background: var(--surface); }
+  .appbar { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 16px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .appbar h2 { font-size: 18px; margin: 0; flex: 1; }
+  .appbar .back { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px 0 0; }
+  .appbar .sub { font-size: 12px; color: var(--muted); font-weight: 400; display: block; }
+  .content { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .bottom { flex: none; padding: 12px 16px 22px; background: var(--surface); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .tabbar { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 8px 0 22px; }
+  .tab { border: 0; background: none; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+  .tab .ico { font-size: 20px; }
+  .tab.active { color: var(--brand); font-weight: 600; }
+
+  /* ---------- Components ---------- */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .card h3 { font-size: 14px; margin: 0 0 8px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .btn { border: 0; border-radius: 12px; padding: 14px 16px; font-weight: 600; font-size: 15px; cursor: pointer; text-align: center; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-secondary { background: var(--surface); border: 1px solid var(--line); }
+  .btn-ghost { background: none; color: var(--brand); padding: 8px; }
+  .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; }
+  .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+  .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .b-draft { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+  .b-sent { background: var(--info-soft); color: var(--info); }
+  .b-opened { background: var(--accent-soft); color: var(--accent); }
+  .b-accepted { background: var(--ok-soft); color: var(--ok); }
+  .b-rejected { background: var(--danger-soft); color: var(--danger); }
+  .banner { border-radius: var(--radius); padding: 12px 14px; font-size: 13px; line-height: 1.45; }
+  .banner-warn { background: var(--accent-soft); color: #7a3a06; }
+  .banner-info { background: var(--info-soft); color: #1e3a8a; }
+  .banner-ok { background: var(--ok-soft); color: #14532d; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .input { border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; background: var(--surface); width: 100%; }
+  textarea.input { min-height: 110px; resize: vertical; line-height: 1.45; }
+  .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 6px 2px -2px; }
+  .divider { height: 1px; background: var(--line); margin: 4px 0; }
+  .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Quote list */
+  .quote-row { display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
+  .quote-row .title { font-weight: 600; font-size: 15px; }
+
+  /* Recording */
+  .mic-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px 0 6px; }
+  .mic { width: 112px; height: 112px; border-radius: 50%; border: 0; background: var(--brand); color: #fff; font-size: 42px; cursor: pointer; box-shadow: 0 0 0 10px var(--brand-soft); }
+  .mic.recording { background: var(--danger); box-shadow: 0 0 0 12px var(--danger-soft), 0 0 0 24px rgba(180, 35, 24, .08); }
+  .timer { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .wave { display: flex; align-items: center; gap: 3px; height: 44px; }
+  .wave span { width: 4px; border-radius: 2px; background: var(--danger); opacity: .75; }
+  .segmented { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  .segmented button { border: 0; background: none; padding: 9px; border-radius: 9px; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--muted); }
+  .segmented button.active { background: var(--brand-soft); color: var(--brand); }
+  .transcript { font-size: 14px; line-height: 1.55; }
+  .transcript mark { background: var(--accent-soft); color: inherit; border-radius: 4px; padding: 0 2px; }
+
+  /* Processing */
+  .steps { display: flex; flex-direction: column; gap: 14px; }
+  .step { display: flex; gap: 12px; align-items: center; font-size: 15px; }
+  .step .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; flex: none; }
+  .step.done .dot { background: var(--ok-soft); color: var(--ok); }
+  .step.now .dot { background: var(--brand-soft); color: var(--brand); }
+  .step.todo { color: var(--muted); }
+  .step.todo .dot { background: var(--surface-2); border: 1px solid var(--line); }
+
+  /* Review items */
+  .item { display: flex; flex-direction: column; gap: 8px; }
+  .item.check { border-color: #f3c27a; background: #fffbf3; }
+  .item-name { font-weight: 600; font-size: 15px; }
+  .qty { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .qty input { width: 76px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; text-align: right; font-weight: 600; background: var(--surface); }
+  .item.check .qty input { border-color: #e9a23b; }
+  .source { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 9px; font-style: italic; }
+  .basis { font-size: 12px; color: var(--muted); }
+  .totals { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  .totals .grand { font-size: 18px; font-weight: 700; }
+
+  /* Price list */
+  .price-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .price-row:last-child { border-bottom: 0; }
+  .norm { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; font-size: 13px; align-items: center; padding: 6px 0; }
+
+  /* Client page */
+  .client-head { background: var(--brand); color: #fff; padding: 18px 16px; display: flex; gap: 12px; align-items: center; flex: none; }
+  .logo { width: 44px; height: 44px; border-radius: 10px; background: #fff; color: var(--brand); font-weight: 800; display: grid; place-items: center; flex: none; }
+  .client-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .client-table td { padding: 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .client-table td:last-child { text-align: right; }
+  .client-table .group td { text-align: left; font-weight: 700; padding-top: 14px; border-bottom: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .check-list { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }
+  /* Install instructions */
+  .install-step { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
+  .install-step .num { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 700; display: grid; place-items: center; flex: none; font-size: 13px; }
+  .kbd { display: inline-block; border: 1px solid var(--line); background: var(--surface-2); border-radius: 6px; padding: 0 6px; font-size: 13px; }
+  .fake-toolbar { display: flex; justify-content: space-around; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 4px; font-size: 18px; color: var(--info); }
+  .fake-toolbar .hl { background: var(--accent-soft); border-radius: 8px; padding: 2px 10px; box-shadow: 0 0 0 2px var(--accent); }
+  .hint-arrow { text-align: center; color: var(--accent); font-weight: 700; font-size: 13px; margin-top: -4px; }
+
+  .big-check { width: 84px; height: 84px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); font-size: 40px; display: grid; place-items: center; margin: 30px auto 6px; }
+
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; }
+    .stage { padding: 16px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <h1>Wyceniacz remontów</h1>
+    <p>Makiety MVP. Klikaj w przyciski na ekranach, żeby przejść dalej. Dane fikcyjne: „Remonty Przykładowe”.</p>
+    <nav id="nav"></nav>
+    <button class="toggle-all" id="toggleAll">Pokaż wszystkie ekrany</button>
+  </aside>
+
+  <main class="stage">
+
+    <!-- ===================== ACCOUNT: login ===================== -->
+    <section class="view" data-view="login" data-title="Logowanie" data-group="Konto">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="content" style="justify-content:center;padding:28px">
+          <div style="text-align:center">
+            <div class="logo" style="margin:0 auto 12px;background:var(--brand);color:#fff;width:56px;height:56px;border-radius:14px">W</div>
+            <strong style="font-size:22px">Wyceniacz</strong>
+            <p class="muted" style="margin:6px 0 0">Wycena w 5 minut, prosto z telefonu.</p>
+          </div>
+          <div class="card stack" style="margin-top:12px">
+            <div class="field"><label>E-mail</label><input class="input" type="email" value="marek@example.com"></div>
+            <button class="btn btn-primary" data-goto="login-code">Wyślij kod logowania</button>
+            <div class="small muted" style="text-align:center">Bez hasła. Wyślemy 6-cyfrowy kod na Twój e-mail.</div>
+          </div>
+          <div class="small muted" style="text-align:center">Nie masz konta? <button class="btn btn-ghost btn-sm" data-goto="register">Załóż konto</button></div>
+        </div>
+      </div>
+      <div class="view-caption"><strong>Logowanie</strong>Bez hasła: kod jednorazowy na e-mail. Kod (zamiast linku) działa też w aplikacji dodanej do ekranu głównego, bo link z poczty często otwiera się w innej przeglądarce.</div>
+    </section>
+
+    <!-- ===================== ACCOUNT: login code ===================== -->
+    <section class="view" data-view="login-code" data-title="Kod z e-maila" data-group="Konto">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><button class="back" data-goto="login">‹</button><h2>Wpisz kod</h2></div>
+        <div class="content" style="padding:28px">
+          <p style="margin:0;line-height:1.5">Wysłaliśmy kod na<br><strong>marek@example.com</strong></p>
+          <div class="row" style="gap:8px;margin-top:8px">
+            <input class="input" style="text-align:center;font-size:22px;font-weight:700" value="4">
+            <input class="input" style="text-align:center;font-size:22px;font-weight:700" value="8">
+            <input class="input" style="text-align:center;font-size:22px;font-weight:700" value="2">
+            <input class="input" style="text-align:center;font-size:22px;font-weight:700">
+            <input class="input" style="text-align:center;font-size:22px;font-weight:700">
+            <input class="input" style="text-align:center;font-size:22px;font-weight:700">
+          </div>
+          <div class="small muted">Kod jest ważny 10 minut. Nie dotarł? Sprawdź spam albo <button class="btn btn-ghost btn-sm">wyślij ponownie</button></div>
+        </div>
+        <div class="bottom"><button class="btn btn-primary" data-goto="quotes">Zaloguj</button></div>
+      </div>
+      <div class="view-caption"><strong>Kod z e-maila</strong>6 cyfr, ważny przez krótki czas. Po zalogowaniu sesja trwa długo, żeby wykonawca nie logował się co dzień.</div>
+    </section>
+
+    <!-- ===================== ACCOUNT: invite activation (MVP) ===================== -->
+    <section class="view" data-view="activate" data-title="Aktywacja konta (MVP)" data-group="Konto">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><h2>Witaj w Wyceniaczu</h2></div>
+        <div class="content">
+          <div class="banner banner-ok small">Konto dla <strong>Remonty Przykładowe</strong> zostało przygotowane podczas wdrożenia. Cennik jest już wpisany.</div>
+          <div class="card stack">
+            <div class="field"><label>Imię (widoczne dla klientów)</label><input class="input" value="Marek"></div>
+            <div class="field"><label>Telefon kontaktowy na wycenach</label><input class="input" value="600 000 000"></div>
+            <div class="field"><label>Logo firmy</label><button class="btn btn-secondary btn-sm">Wybierz plik</button></div>
+          </div>
+          <div class="card small">
+            <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" checked> <span>Akceptuję regulamin i umowę powierzenia przetwarzania danych osobowych klientów.</span></label>
+          </div>
+        </div>
+        <div class="bottom"><button class="btn btn-primary" data-goto="install">Zaczynamy</button></div>
+      </div>
+      <div class="view-caption"><strong>Aktywacja konta (MVP)</strong>W MVP konto zakłada administrator podczas 30-minutowego wdrożenia. Wykonawca dostaje e-mail z zaproszeniem, uzupełnia dane i akceptuje umowę powierzenia.</div>
+    </section>
+
+    <!-- ===================== ACCOUNT: add to home screen ===================== -->
+    <section class="view" data-view="install" data-title="Dodaj do ekranu głównego" data-group="Konto">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="content" style="padding:22px">
+          <div style="text-align:center">
+            <div class="logo" style="margin:0 auto 10px;background:var(--brand);color:#fff;width:64px;height:64px;border-radius:16px;font-size:26px">W</div>
+            <strong style="font-size:20px">Miej Wyceniacz pod ręką</strong>
+            <p class="muted small" style="margin:6px 0 0;line-height:1.5">Dodaj ikonę na ekran główny telefonu. Aplikacja otworzy się na pełnym ekranie, szybciej i bez paska przeglądarki.</p>
+          </div>
+
+          <div class="segmented" data-switch>
+            <button class="active" data-show="ios">📱 iPhone</button>
+            <button data-show="android">🤖 Android</button>
+          </div>
+
+          <div data-panel="ios" class="stack">
+            <div class="card stack">
+              <div class="install-step"><span class="num">1</span><span>Na dolnym pasku Safari dotknij ikony <strong>Udostępnij</strong> <span class="kbd">⬆︎</span></span></div>
+              <div class="install-step"><span class="num">2</span><span>Przewiń listę i wybierz <strong>Do ekranu początkowego</strong> <span class="kbd">＋</span></span></div>
+              <div class="install-step"><span class="num">3</span><span>Dotknij <strong>Dodaj</strong> w prawym górnym rogu</span></div>
+            </div>
+            <div class="small muted" style="text-align:center">Nie widzisz opcji? Otwórz ten link w Safari.</div>
+            <div class="fake-toolbar" aria-hidden="true">
+              <span>‹</span><span>›</span><span class="hl">⬆︎</span><span>📖</span><span>⧉</span>
+            </div>
+            <div class="hint-arrow" aria-hidden="true">↑ tutaj</div>
+          </div>
+
+          <div data-panel="android" class="stack" hidden>
+            <div class="card stack">
+              <div class="install-step"><span class="num">1</span><span>W Chrome dotknij menu <span class="kbd">⋮</span> w prawym górnym rogu</span></div>
+              <div class="install-step"><span class="num">2</span><span>Wybierz <strong>Zainstaluj aplikację</strong> albo <strong>Dodaj do ekranu głównego</strong></span></div>
+              <div class="install-step"><span class="num">3</span><span>Potwierdź <strong>Zainstaluj</strong></span></div>
+            </div>
+            <div class="banner banner-info small">Chrome może też sam zaproponować instalację u dołu ekranu. Wtedy wystarczy jedno dotknięcie.</div>
+            <button class="btn btn-secondary">Zainstaluj teraz</button>
+          </div>
+        </div>
+        <div class="bottom">
+          <button class="btn btn-primary" data-goto="quotes">Gotowe</button>
+          <button class="btn btn-ghost btn-sm" data-goto="quotes">Później</button>
+        </div>
+      </div>
+      <div class="view-caption"><strong>Dodaj do ekranu głównego</strong>Pokazywany po aktywacji konta, gdy aplikacja jest otwarta w przeglądarce (a nie z ikony). Na Androidzie przycisk „Zainstaluj teraz” wywołuje systemowe okno instalacji. Na iPhonie instalacja jest tylko ręczna, stąd instrukcja.</div>
+    </section>
+
+    <!-- ===================== ACCOUNT: self-service registration (stage 4) ===================== -->
+    <section class="view" data-view="register" data-title="Rejestracja (etap 4)" data-group="Konto">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><button class="back" data-goto="login">‹</button><h2>Załóż konto <span class="sub">3 darmowe wyceny miesięcznie</span></h2></div>
+        <div class="content">
+          <div class="card stack">
+            <div class="field"><label>E-mail</label><input class="input" type="email" placeholder="np. marek@firma.pl"></div>
+            <div class="field"><label>Nazwa firmy</label><input class="input" placeholder="np. Remonty Przykładowe"></div>
+            <div class="field"><label>NIP (opcjonalnie)</label><input class="input" placeholder="do faktur i danych na wycenie"></div>
+          </div>
+          <div class="section-title">Czym się zajmujesz?</div>
+          <div class="card">
+            <div class="chips" style="flex-wrap:wrap">
+              <button class="chip active">Łazienki</button>
+              <button class="chip active">Malowanie</button>
+              <button class="chip">Podłogi</button>
+              <button class="chip">Gładzie</button>
+            </div>
+            <div class="small muted" style="margin-top:8px">Na tej podstawie przygotujemy cennik startowy z szablonu. Ceny zmienisz później.</div>
+          </div>
+          <div class="card small">
+            <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox"> <span>Akceptuję regulamin i umowę powierzenia przetwarzania danych osobowych klientów.</span></label>
+          </div>
+        </div>
+        <div class="bottom"><button class="btn btn-primary" data-goto="login-code">Załóż konto</button></div>
+      </div>
+      <div class="view-caption"><strong>Rejestracja (etap 4)</strong>Poza MVP: samodzielna rejestracja wchodzi razem z płatnym planem. Bez hasła, cennik startowy z szablonu według branży.</div>
+    </section>
+
+    <!-- ===================== CONTRACTOR: quote list ===================== -->
+    <section class="view" data-view="quotes" data-title="Lista wycen" data-group="Wykonawca">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><h2>Wyceny <span class="sub">Remonty Przykładowe</span></h2></div>
+        <div class="content">
+          <div class="banner banner-warn">
+            <strong>Piotr W.</strong> otworzył wycenę 3 dni temu i nie odpowiedział.
+            <div style="margin-top:8px"><button class="btn btn-sm btn-secondary">Zadzwoń</button></div>
+          </div>
+          <div class="chips">
+            <button class="chip active">Wszystkie</button>
+            <button class="chip">Szkice</button>
+            <button class="chip">Wysłane</button>
+            <button class="chip">Zaakceptowane</button>
+          </div>
+
+          <div class="card quote-row" data-goto="review">
+            <div class="row"><span class="title">Łazienka — remont</span><span class="badge b-draft">Szkic</span></div>
+            <div class="row small muted"><span>Anna K. · dziś, 14:20</span><span class="money">7 749,00 zł</span></div>
+          </div>
+          <div class="card quote-row">
+            <div class="row"><span class="title">Malowanie mieszkania M3</span><span class="badge b-opened">Otwarta</span></div>
+            <div class="row small muted"><span>Piotr W. · otwarta 3 dni temu</span><span class="money">4 320,00 zł</span></div>
+          </div>
+          <div class="card quote-row">
+            <div class="row"><span class="title">Gładzie i malowanie</span><span class="badge b-sent">Wysłana</span></div>
+            <div class="row small muted"><span>Tomasz R. · wczoraj</span><span class="money">6 150,00 zł</span></div>
+          </div>
+          <div class="card quote-row">
+            <div class="row"><span class="title">Panele w dwóch pokojach</span><span class="badge b-accepted">Zaakceptowana</span></div>
+            <div class="row small muted"><span>Marta S. · 28.11</span><span class="money">3 980,00 zł</span></div>
+          </div>
+          <div class="card quote-row">
+            <div class="row"><span class="title">Płytki w kuchni</span><span class="badge b-rejected">Odrzucona</span></div>
+            <div class="row small muted"><span>Jan P. · 20.11</span><span class="money">2 460,00 zł</span></div>
+          </div>
+        </div>
+        <div class="bottom"><button class="btn btn-primary" data-goto="new">🎙 Nowa wycena</button></div>
+        <div class="tabbar">
+          <button class="tab active" data-goto="quotes"><span class="ico">📋</span>Wyceny</button>
+          <button class="tab" data-goto="new"><span class="ico">🎙</span>Nowa</button>
+          <button class="tab" data-goto="pricelist"><span class="ico">🏷</span>Cennik</button>
+        </div>
+      </div>
+      <div class="view-caption"><strong>Lista wycen</strong>Statusy: szkic / wysłana / otwarta / zaakceptowana / odrzucona. Przypomnienie, gdy klient nie odpowiada.</div>
+    </section>
+
+    <!-- ===================== CONTRACTOR: new quote ===================== -->
+    <section class="view" data-view="new" data-title="Nowa wycena" data-group="Wykonawca">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><button class="back" data-goto="quotes">‹</button><h2>Nowa wycena</h2></div>
+        <div class="content">
+          <div class="section-title">Klient (nie trafia do AI)</div>
+          <div class="card stack">
+            <div class="field"><label>Imię i nazwisko</label><input class="input" value="Anna K."></div>
+            <div class="field"><label>Telefon</label><input class="input" value="600 000 000"></div>
+            <div class="field"><label>Rodzaj prac</label><input class="input" value="Łazienka — remont"></div>
+          </div>
+
+          <div class="section-title">Opis zakresu</div>
+          <div class="segmented">
+            <button class="active">🎙 Nagraj notatkę</button>
+            <button>📋 Wklej tekst</button>
+          </div>
+          <div class="card mic-wrap">
+            <button class="mic" data-goto="recording">🎙</button>
+            <div class="muted small" style="text-align:center">Dotknij i opowiedz, co trzeba zrobić.<br>Podaj wymiary i wysokość. Maks. 3 minuty.</div>
+          </div>
+          <div class="banner banner-info small">Podpowiedź: „Łazienka dwa na jeden osiemdziesiąt, wysokość dwa pięćdziesiąt, skuwamy płytki…”</div>
+        </div>
+        <div class="tabbar">
+          <button class="tab" data-goto="quotes"><span class="ico">📋</span>Wyceny</button>
+          <button class="tab active" data-goto="new"><span class="ico">🎙</span>Nowa</button>
+          <button class="tab" data-goto="pricelist"><span class="ico">🏷</span>Cennik</button>
+        </div>
+      </div>
+      <div class="view-caption"><strong>Nowa wycena</strong>Dane klienta w osobnych polach. Wejście: notatka głosowa albo wklejony tekst (np. wiadomość z Messengera).</div>
+    </section>
+
+    <!-- ===================== CONTRACTOR: recording ===================== -->
+    <section class="view" data-view="recording" data-title="Nagrywanie" data-group="Wykonawca">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><button class="back" data-goto="new">‹</button><h2>Nagrywanie</h2></div>
+        <div class="content">
+          <div class="card mic-wrap">
+            <div class="timer">0:34</div>
+            <div class="wave" aria-hidden="true">
+              <span style="height:12px"></span><span style="height:26px"></span><span style="height:38px"></span><span style="height:20px"></span><span style="height:32px"></span><span style="height:44px"></span><span style="height:28px"></span><span style="height:16px"></span><span style="height:34px"></span><span style="height:22px"></span><span style="height:40px"></span><span style="height:18px"></span><span style="height:30px"></span><span style="height:12px"></span><span style="height:24px"></span><span style="height:36px"></span><span style="height:14px"></span>
+            </div>
+            <button class="mic recording" data-goto="processing">■</button>
+            <div class="muted small">Dotknij, aby zakończyć</div>
+          </div>
+          <div class="card">
+            <h3>Na żywo</h3>
+            <div class="transcript muted">Łazienka dwa na jeden osiemdziesiąt, wysokość dwa pięćdziesiąt. Skuwamy płytki ze ścian do sufitu i z podłogi. Prysznic z brodzikiem, hydroizolacja w strefie prysznica. WC podwieszane na stelażu…</div>
+          </div>
+        </div>
+      </div>
+      <div class="view-caption"><strong>Nagrywanie</strong>Licznik, poziom dźwięku, podgląd transkrypcji. Wymaga otwartej aplikacji.</div>
+    </section>
+
+    <!-- ===================== CONTRACTOR: offline ===================== -->
+    <section class="view" data-view="offline" data-title="Brak zasięgu" data-group="Wykonawca">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>Brak sieci</span></div>
+        <div class="appbar"><button class="back" data-goto="new">‹</button><h2>Nagranie zapisane</h2></div>
+        <div class="content">
+          <div class="banner banner-warn"><strong>Brak zasięgu.</strong> Nagranie (0:52) jest bezpieczne w telefonie. Wyślemy je automatycznie, gdy wróci internet.</div>
+          <div class="card">
+            <div class="row"><strong>Łazienka — Anna K.</strong><span class="badge b-opened">Czeka na sieć</span></div>
+            <div class="small muted" style="margin-top:6px">Nagrano dziś, 14:18 · 0:52</div>
+          </div>
+          <div class="muted small" style="text-align:center">Możesz zamknąć ten ekran. Wycena pojawi się na liście jako szkic.</div>
+        </div>
+        <div class="bottom"><button class="btn btn-secondary" data-goto="quotes">Wróć do listy</button></div>
+      </div>
+      <div class="view-caption"><strong>Brak zasięgu</strong>Nagranie zapisane lokalnie i wysłane po odzyskaniu połączenia. Notatka nie może zginąć.</div>
+    </section>
+
+    <!-- ===================== CONTRACTOR: processing ===================== -->
+    <section class="view" data-view="processing" data-title="Przetwarzanie" data-group="Wykonawca">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><h2>Przygotowuję wycenę</h2></div>
+        <div class="content">
+          <div class="card steps">
+            <div class="step done"><span class="dot">✓</span>Nagranie wysłane</div>
+            <div class="step done"><span class="dot">✓</span>Transkrypcja</div>
+            <div class="step now"><span class="dot">…</span>Dopasowanie do Twojego cennika</div>
+            <div class="step todo"><span class="dot"></span>Kalkulacja i lista materiałów</div>
+          </div>
+          <div class="card">
+            <h3>Transkrypcja</h3>
+            <div class="transcript">Łazienka <mark>dwa na jeden osiemdziesiąt</mark>, wysokość <mark>dwa pięćdziesiąt</mark>. Skuwamy płytki ze ścian do sufitu i z podłogi. Prysznic z brodzikiem, hydroizolacja w strefie prysznica. WC podwieszane na stelażu. Sufit podwieszany z karton-gipsu. Grzejnik do przeniesienia na drugą ścianę. Płytki i armaturę kupuje klientka.</div>
+            <button class="btn btn-ghost btn-sm" style="margin-top:6px">Popraw transkrypcję</button>
+          </div>
+          <div class="muted small" style="text-align:center">Zwykle zajmuje to poniżej 30 sekund.</div>
+        </div>
+        <div class="bottom"><button class="btn btn-primary" data-goto="review">Dalej (podgląd)</button></div>
+      </div>
+      <div class="view-caption"><strong>Przetwarzanie</strong>Postęp etapów. Rozpoznane liczby wyróżnione, transkrypcję można poprawić.</div>
+    </section>
+
+    <!-- ===================== CONTRACTOR: review ===================== -->
+    <section class="view" data-view="review" data-title="Sprawdzenie wyceny" data-group="Wykonawca">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><button class="back" data-goto="quotes">‹</button><h2>Sprawdź wycenę <span class="sub">Łazienka — Anna K.</span></h2></div>
+        <div class="content">
+          <div class="banner banner-warn"><strong>2 rzeczy do sprawdzenia</strong> i 1 praca spoza cennika. Wyróżnione poniżej.</div>
+
+          <div class="section-title">Brakujące informacje</div>
+          <div class="card small">❓ Wymiary okna: czy pomniejszyć powierzchnię ścian?</div>
+
+          <div class="section-title">Pozycje (8)</div>
+          <div class="card item">
+            <div class="row"><span class="item-name">Skucie płytek ze ścian</span><span class="money">783,00 zł</span></div>
+            <div class="qty"><input value="17,4"> m² × 45,00 zł</div>
+            <div class="source">„skuwamy płytki ze ścian do sufitu, wysokość dwa pięćdziesiąt”</div>
+            <div class="basis">obwód 7,6 m × 2,5 m − drzwi 1,6 m²</div>
+          </div>
+          <div class="card item">
+            <div class="row"><span class="item-name">Skucie płytek z podłogi</span><span class="money">180,00 zł</span></div>
+            <div class="qty"><input value="3,6"> m² × 50,00 zł</div>
+            <div class="source">„dwa na jeden osiemdziesiąt … i z podłogi”</div>
+          </div>
+          <div class="card item check">
+            <div class="row"><span class="item-name">Hydroizolacja strefy mokrej</span><span class="money">390,00 zł</span></div>
+            <div class="qty"><input value="6,5"> m² × 60,00 zł <span class="badge b-opened">Sprawdź ilość</span></div>
+            <div class="source">„hydroizolacja w strefie prysznica”</div>
+            <div class="basis">założenie: podłoga + ściany przy brodziku do wys. 2 m</div>
+          </div>
+          <div class="card item">
+            <div class="row"><span class="item-name">Układanie płytek na ścianach</span><span class="money">2 784,00 zł</span></div>
+            <div class="qty"><input value="17,4"> m² × 160,00 zł</div>
+            <div class="source">„do sufitu”</div>
+          </div>
+          <div class="card item">
+            <div class="row"><span class="item-name">Układanie płytek na podłodze</span><span class="money">540,00 zł</span></div>
+            <div class="qty"><input value="3,6"> m² × 150,00 zł</div>
+          </div>
+          <div class="card item">
+            <div class="row"><span class="item-name">Montaż brodzika</span><span class="money">450,00 zł</span></div>
+            <div class="qty"><input value="1"> szt. × 450,00 zł</div>
+            <div class="source">„prysznic z brodzikiem”</div>
+          </div>
+          <div class="card item">
+            <div class="row"><span class="item-name">Stelaż podtynkowy WC z montażem</span><span class="money">900,00 zł</span></div>
+            <div class="qty"><input value="1"> kpl. × 900,00 zł</div>
+            <div class="source">„WC podwieszane na stelażu”</div>
+          </div>
+          <div class="card item check">
+            <div class="row"><span class="item-name">Sufit podwieszany z płyt GK</span><span class="money">648,00 zł</span></div>
+            <div class="qty"><input value="3,6"> m² × 180,00 zł <span class="badge b-opened">Sprawdź ilość</span></div>
+            <div class="source">„sufit podwieszany z karton-gipsu”</div>
+          </div>
+          <button class="btn btn-secondary btn-sm">+ Dodaj pozycję z cennika</button>
+
+          <div class="section-title">Spoza cennika</div>
+          <div class="card row">
+            <div class="small">🔧 Przeniesienie grzejnika<br><span class="muted">„grzejnik do przeniesienia na drugą ścianę”</span></div>
+            <button class="btn btn-sm btn-secondary">Dodaj ręcznie</button>
+          </div>
+
+          <div class="section-title">Dopłaty</div>
+          <div class="card stack small">
+            <div class="row"><span>Wywóz gruzu</span><span class="money">350,00 zł</span></div>
+            <div class="row"><span>Zabezpieczenie klatki schodowej</span><span class="money">150,00 zł</span></div>
+          </div>
+
+          <div class="section-title">Nie obejmuje wyceny</div>
+          <div class="card"><textarea class="input" style="min-height:70px">Zakup płytek i armatury (kupuje klientka). Prace elektryczne.</textarea></div>
+
+          <div class="card totals">
+            <div class="row"><span>Pozycje</span><span class="money">6 675,00 zł</span></div>
+            <div class="row"><span>Dopłaty</span><span class="money">500,00 zł</span></div>
+            <div class="row"><span>Netto</span><span class="money">7 175,00 zł</span></div>
+            <div class="row muted"><span>VAT 8%</span><span class="money">574,00 zł</span></div>
+            <div class="divider"></div>
+            <div class="row grand"><span>Razem brutto</span><span class="money">7 749,00 zł</span></div>
+          </div>
+          <button class="btn btn-ghost" data-goto="materials">📦 Lista materiałów →</button>
+        </div>
+        <div class="bottom">
+          <button class="btn btn-primary" data-goto="share">Zatwierdź i udostępnij</button>
+        </div>
+      </div>
+      <div class="view-caption"><strong>Sprawdzenie wyceny</strong>Każda ilość z cytatem z notatki. Niepewne pozycje wyróżnione. Prace spoza cennika, dopłaty, „nie obejmuje”, suma.</div>
+    </section>
+
+    <!-- ===================== CONTRACTOR: materials ===================== -->
+    <section class="view" data-view="materials" data-title="Lista materiałów" data-group="Wykonawca">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><button class="back" data-goto="review">‹</button><h2>Materiały <span class="sub">Łazienka — Anna K.</span></h2></div>
+        <div class="content">
+          <div class="banner banner-info small">Wyliczone z norm zużycia w Twoim cenniku. Zaokrąglone w górę do pełnych opakowań.</div>
+          <div class="section-title">Kupuje wykonawca</div>
+          <div class="card stack">
+            <div class="row"><div><strong>Klej do płytek</strong><div class="small muted">21,0 m² × 5 kg/m² = 105 kg</div></div><span class="money"><strong>5</strong> × 25 kg</span></div>
+            <div class="divider"></div>
+            <div class="row"><div><strong>Fuga</strong><div class="small muted">21,0 m² × 0,5 kg/m² = 10,5 kg</div></div><span class="money"><strong>3</strong> × 5 kg</span></div>
+            <div class="divider"></div>
+            <div class="row"><div><strong>Folia w płynie</strong><div class="small muted">6,5 m² × 1,5 kg/m² = 9,8 kg</div></div><span class="money"><strong>2</strong> × 7 kg</span></div>
+            <div class="divider"></div>
+            <div class="row"><div><strong>Grunt</strong><div class="small muted">21,0 m² × 0,2 l/m² = 4,2 l</div></div><span class="money"><strong>1</strong> × 5 l</span></div>
+            <div class="divider"></div>
+            <div class="row"><div><strong>Płyta GK wodoodporna</strong><div class="small muted">3,6 m² + 10% zapasu = 4,0 m²</div></div><span class="money"><strong>2</strong> × 3,12 m²</span></div>
+          </div>
+          <div class="section-title">Kupuje klient (informacyjnie)</div>
+          <div class="card stack">
+            <div class="row"><div><strong>Płytki ścienne</strong><div class="small muted">17,4 m² + 10% zapasu = 19,1 m²</div></div><span class="money"><strong>14</strong> × 1,44 m²</span></div>
+            <div class="divider"></div>
+            <div class="row"><div><strong>Płytki podłogowe</strong><div class="small muted">3,6 m² + 10% zapasu = 4,0 m²</div></div><span class="money"><strong>4</strong> × 1,2 m²</span></div>
+          </div>
+        </div>
+        <div class="bottom"><button class="btn btn-secondary">Udostępnij listę zakupów</button></div>
+      </div>
+      <div class="view-caption"><strong>Lista materiałów</strong>Liczona w kodzie z norm zużycia. Podział na to, co kupuje wykonawca, i to, co kupuje klient.</div>
+    </section>
+
+    <!-- ===================== CONTRACTOR: share ===================== -->
+    <section class="view" data-view="share" data-title="Udostępnienie" data-group="Wykonawca">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><button class="back" data-goto="review">‹</button><h2>Wycena gotowa</h2></div>
+        <div class="content">
+          <div class="big-check">✓</div>
+          <div style="text-align:center"><strong style="font-size:18px">7 749,00 zł brutto</strong><div class="muted small">Łazienka — Anna K. · ważna do 15.12.2026</div></div>
+          <div class="card stack">
+            <div class="field"><label>Link do wyceny</label><input class="input" value="twoja-domena.pl/w/k7Q2xP9m" readonly></div>
+            <div class="field"><label>Wiadomość</label><textarea class="input">Dzień dobry, przesyłam wycenę remontu łazienki: twoja-domena.pl/w/k7Q2xP9m
+Pozdrawiam, Marek — Remonty Przykładowe</textarea></div>
+          </div>
+          <div class="banner banner-info small">Status zmieni się na „Otwarta”, gdy klient wejdzie w link.</div>
+        </div>
+        <div class="bottom">
+          <button class="btn btn-primary" data-goto="client">Udostępnij (SMS, WhatsApp, Messenger…)</button>
+          <div class="row" style="gap:8px">
+            <button class="btn btn-secondary btn-sm" style="flex:1">Kopiuj link</button>
+            <button class="btn btn-secondary btn-sm" style="flex:1">Pobierz PDF</button>
+          </div>
+        </div>
+      </div>
+      <div class="view-caption"><strong>Udostępnienie</strong>Systemowe „Udostępnij” w telefonie. MVP nie wysyła SMS-ów samo.</div>
+    </section>
+
+    <!-- ===================== CONTRACTOR: price list ===================== -->
+    <section class="view" data-view="pricelist" data-title="Cennik" data-group="Wykonawca">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="appbar"><h2>Cennik</h2><button class="btn btn-ghost btn-sm">Import CSV</button></div>
+        <div class="content">
+          <input class="input" placeholder="Szukaj pozycji…">
+          <div class="chips">
+            <button class="chip active">Łazienka</button>
+            <button class="chip">Malowanie</button>
+            <button class="chip">Podłogi</button>
+            <button class="chip">Gładzie</button>
+          </div>
+          <div class="card">
+            <div class="price-row"><span>Skucie płytek ze ścian</span><span class="money muted">45 zł / m²</span></div>
+            <div class="price-row"><span>Skucie płytek z podłogi</span><span class="money muted">50 zł / m²</span></div>
+            <div class="price-row"><span>Hydroizolacja strefy mokrej</span><span class="money muted">60 zł / m²</span></div>
+            <div class="price-row"><span>Montaż brodzika</span><span class="money muted">450 zł / szt.</span></div>
+            <div class="price-row"><span>Stelaż podtynkowy WC z montażem</span><span class="money muted">900 zł / kpl.</span></div>
+          </div>
+
+          <div class="card stack" style="border-color:var(--brand)">
+            <div class="row"><strong>Układanie płytek na ścianach</strong><span class="badge b-sent">Edycja</span></div>
+            <div class="row" style="gap:8px">
+              <div class="field" style="flex:1"><label>Jednostka</label><input class="input" value="m²"></div>
+              <div class="field" style="flex:1"><label>Robocizna</label><input class="input" value="160,00 zł"></div>
+              <div class="field" style="flex:1"><label>Materiał</label><input class="input" placeholder="—"></div>
+            </div>
+            <div class="field"><label>Normy zużycia materiałów</label></div>
+            <div class="norm"><span>Klej do płytek</span><span class="muted">5 kg/m²</span><span class="muted">worek 25 kg</span></div>
+            <div class="norm"><span>Fuga</span><span class="muted">0,5 kg/m²</span><span class="muted">op. 5 kg</span></div>
+            <div class="norm"><span>Płytki (kupuje klient)</span><span class="muted">+10% zapasu</span><span class="muted">paczka 1,44 m²</span></div>
+            <button class="btn btn-ghost btn-sm" style="align-self:flex-start">+ Dodaj materiał</button>
+          </div>
+
+          <div class="section-title">Dopłaty i koszty pośrednie</div>
+          <div class="card">
+            <div class="price-row"><span>Wywóz gruzu</span><span class="money muted">350 zł</span></div>
+            <div class="price-row"><span>Zabezpieczenie klatki schodowej</span><span class="money muted">150 zł</span></div>
+            <div class="price-row"><span>Piętro bez windy (od 3. piętra)</span><span class="money muted">+5%</span></div>
+            <div class="price-row"><span>Minimalna kwota zlecenia</span><span class="money muted">1 500 zł</span></div>
+          </div>
+          <div class="card row small"><span>Stawka VAT</span><span><strong>8%</strong> <span class="muted">(do potwierdzenia z księgowym)</span></span></div>
+        </div>
+        <div class="tabbar">
+          <button class="tab" data-goto="quotes"><span class="ico">📋</span>Wyceny</button>
+          <button class="tab" data-goto="new"><span class="ico">🎙</span>Nowa</button>
+          <button class="tab active" data-goto="pricelist"><span class="ico">🏷</span>Cennik</button>
+        </div>
+      </div>
+      <div class="view-caption"><strong>Cennik</strong>Pozycje z jednostką i ceną, normy zużycia materiałów, dopłaty, VAT. Import z CSV.</div>
+    </section>
+
+    <!-- ===================== CLIENT: quote page ===================== -->
+    <section class="view" data-view="client" data-title="Wycena dla klienta" data-group="Klient">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="client-head">
+          <div class="logo">RP</div>
+          <div><strong>Remonty Przykładowe</strong><div class="small" style="opacity:.85">Wycena nr 2026/12/014 · 01.12.2026</div></div>
+        </div>
+        <div class="content">
+          <div class="card">
+            <div class="small muted">Dla</div>
+            <strong>Anna K.</strong>
+            <div class="small muted" style="margin-top:6px">Remont łazienki 2,0 × 1,8 m, wysokość 2,5 m</div>
+          </div>
+
+          <div class="card">
+            <table class="client-table">
+              <tr class="group"><td colspan="2">Prace rozbiórkowe</td></tr>
+              <tr><td>Skucie płytek ze ścian<br><span class="muted">17,4 m²</span></td><td class="money">783,00 zł</td></tr>
+              <tr><td>Skucie płytek z podłogi<br><span class="muted">3,6 m²</span></td><td class="money">180,00 zł</td></tr>
+              <tr class="group"><td colspan="2">Płytki i hydroizolacja</td></tr>
+              <tr><td>Hydroizolacja strefy mokrej<br><span class="muted">6,5 m²</span></td><td class="money">390,00 zł</td></tr>
+              <tr><td>Układanie płytek na ścianach<br><span class="muted">17,4 m²</span></td><td class="money">2 784,00 zł</td></tr>
+              <tr><td>Układanie płytek na podłodze<br><span class="muted">3,6 m²</span></td><td class="money">540,00 zł</td></tr>
+              <tr class="group"><td colspan="2">Montaż</td></tr>
+              <tr><td>Montaż brodzika<br><span class="muted">1 szt.</span></td><td class="money">450,00 zł</td></tr>
+              <tr><td>Stelaż podtynkowy WC z montażem<br><span class="muted">1 kpl.</span></td><td class="money">900,00 zł</td></tr>
+              <tr><td>Sufit podwieszany z płyt GK<br><span class="muted">3,6 m²</span></td><td class="money">648,00 zł</td></tr>
+              <tr class="group"><td colspan="2">Dopłaty</td></tr>
+              <tr><td>Wywóz gruzu</td><td class="money">350,00 zł</td></tr>
+              <tr><td>Zabezpieczenie klatki schodowej</td><td class="money">150,00 zł</td></tr>
+            </table>
+            <div class="totals" style="margin-top:12px">
+              <div class="row"><span>Netto</span><span class="money">7 175,00 zł</span></div>
+              <div class="row muted"><span>VAT 8%</span><span class="money">574,00 zł</span></div>
+              <div class="row grand"><span>Razem</span><span class="money">7 749,00 zł</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Wycena nie obejmuje</h3>
+            <ul class="check-list"><li>Zakupu płytek i armatury</li><li>Prac elektrycznych</li></ul>
+          </div>
+          <div class="card small muted">Wycena ważna do 15.12.2026. Cena dotyczy opisanego zakresu. Zmiany zakresu w trakcie prac wyceniamy osobno.</div>
+          <div class="card row small"><span>Pytania? Marek, Remonty Przykładowe</span><button class="btn btn-sm btn-secondary">Zadzwoń</button></div>
+        </div>
+        <div class="bottom">
+          <button class="btn btn-primary" data-goto="accepted">Akceptuję wycenę</button>
+          <button class="btn btn-ghost btn-sm">Pobierz PDF</button>
+        </div>
+      </div>
+      <div class="view-caption"><strong>Wycena dla klienta</strong>Strona otwierana z linku (renderowana na serwerze). Pozycje w grupach, „nie obejmuje”, ważność, akceptacja.</div>
+    </section>
+
+    <!-- ===================== CLIENT: accepted ===================== -->
+    <section class="view" data-view="accepted" data-title="Wycena zaakceptowana" data-group="Klient">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>●●● 5G</span></div>
+        <div class="client-head">
+          <div class="logo">RP</div>
+          <div><strong>Remonty Przykładowe</strong><div class="small" style="opacity:.85">Wycena nr 2026/12/014</div></div>
+        </div>
+        <div class="content">
+          <div class="big-check">✓</div>
+          <div style="text-align:center"><strong style="font-size:20px">Dziękujemy!</strong><p class="muted" style="margin:8px 0 0;line-height:1.5">Wycena na 7 749,00 zł została zaakceptowana.<br>Marek skontaktuje się z Panią, aby ustalić termin rozpoczęcia prac.</p></div>
+          <div class="banner banner-ok small">Wykonawca dostał powiadomienie o akceptacji.</div>
+        </div>
+        <div class="bottom"><button class="btn btn-secondary" data-goto="client">Zobacz wycenę</button></div>
+      </div>
+      <div class="view-caption"><strong>Wycena zaakceptowana</strong>Potwierdzenie dla klienta. U wykonawcy status zmienia się na „Zaakceptowana”.</div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  const views = [...document.querySelectorAll('.view')];
+  const nav = document.getElementById('nav');
+
+  function buildNav() {
+    let currentGroup = null;
+    for (const view of views) {
+      if (view.dataset.group !== currentGroup) {
+        currentGroup = view.dataset.group;
+        const heading = document.createElement('div');
+        heading.className = 'nav-group';
+        heading.textContent = currentGroup;
+        nav.appendChild(heading);
+      }
+      const link = document.createElement('button');
+      link.className = 'nav-link';
+      link.textContent = view.dataset.title;
+      link.dataset.goto = view.dataset.view;
+      nav.appendChild(link);
+    }
+  }
+
+  function showView(id) {
+    const target = views.find(v => v.dataset.view === id) ?? views[0];
+    document.body.classList.remove('show-all');
+    views.forEach(v => v.classList.toggle('active', v === target));
+    nav.querySelectorAll('.nav-link').forEach(l => l.classList.toggle('active', l.dataset.goto === target.dataset.view));
+    if (location.hash.slice(1) !== target.dataset.view) history.replaceState(null, '', '#' + target.dataset.view);
+    window.scrollTo(0, 0);
+  }
+
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('[data-goto]');
+    if (trigger) showView(trigger.dataset.goto);
+  });
+
+  // Segmented switch: <div data-switch> buttons with data-show="x" toggle sibling [data-panel="x"] in the same view.
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-switch] [data-show]');
+    if (!button) return;
+    const view = button.closest('.view');
+    button.parentElement.querySelectorAll('[data-show]').forEach(b => b.classList.toggle('active', b === button));
+    view.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== button.dataset.show; });
+  });
+
+  document.getElementById('toggleAll').addEventListener('click', () => {
+    document.body.classList.add('show-all');
+    nav.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  });
+
+  window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+
+  buildNav();
+  showView(location.hash.slice(1));
+</script>
+</body>
+</html>
