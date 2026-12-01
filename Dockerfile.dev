@@ -1,0 +1,18 @@
+# Development image only. Source code is bind-mounted by docker-compose.yml,
+# so this image holds just the toolchain and node_modules.
+FROM node:24.23.0-alpine3.24
+
+WORKDIR /app
+
+# Pre-create dirs owned by the non-root user, so the anonymous volumes
+# mounted over them in docker-compose.yml inherit that ownership.
+RUN mkdir -p /app/node_modules /app/.next && chown -R node:node /app
+
+USER node
+
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci
+
+EXPOSE 3000
+
+CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
