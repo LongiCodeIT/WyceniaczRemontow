@@ -1,0 +1,17 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      # Keep the container's own node_modules and build cache instead of the host's.
+      - /app/node_modules
+      - /app/.next
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"

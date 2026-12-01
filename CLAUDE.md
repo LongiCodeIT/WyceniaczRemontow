@@ -6,22 +6,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stan projektu
 
-Początek etapu 1: jest pusty szkielet Next.js 16 (App Router, `src/`, TypeScript, ESLint, CSS Modules, npm). Funkcji aplikacji jeszcze nie ma. Nie zgaduj komend, których nie ma w `package.json`.
+Początek etapu 1: jest pusty szkielet Next.js 16 (App Router, `src/`, TypeScript, ESLint, CSS Modules, npm) i środowisko deweloperskie w Dockerze. Funkcji aplikacji jeszcze nie ma. Nie zgaduj komend, których nie ma w `package.json`.
+
+Projekt jest realizowany przez jedną osobę, która uczy się na nim całego procesu. Przy nowych tematach najpierw wyjaśnij podejście, potem pisz kod.
 
 ## Komendy
 
 ```bash
-npm run dev        # serwer deweloperski (http://localhost:3000)
+docker compose up --build   # środowisko deweloperskie w Dockerze (http://localhost:3000)
+docker compose down         # zatrzymanie
+
+npm run dev        # serwer deweloperski bez Dockera
 npm run build      # build produkcyjny
 npm run lint       # ESLint
 npm run typecheck  # next typegen (typy tras, np. LayoutProps) + tsc --noEmit
 ```
 
-Testów (Vitest) i Dockera jeszcze nie ma. Dopisz ich komendy tutaj, gdy powstaną.
+Testów (Vitest) jeszcze nie ma. Dopisz ich komendy tutaj, gdy powstaną.
 
 Next.js 16 ma w `next.config.ts` włączone `cacheComponents` i `partialPrefetching` (domyślne ustawienia szablonu). Przed pisaniem stron i pobierania danych sprawdź dokumentację w `node_modules/next/dist/docs/` (zob. `AGENTS.md`).
-
-Projekt jest realizowany przez jedną osobę, która uczy się na nim całego procesu. Przy nowych tematach najpierw wyjaśnij podejście, potem pisz kod.
 
 ## Zasady pracy (obowiązkowe)
 
@@ -29,7 +32,15 @@ Projekt jest realizowany przez jedną osobę, która uczy się na nim całego pr
 - **Nigdy nie commituj ani nie pushuj samodzielnie.** Commit tylko na wyraźną prośbę. Wcześniej pokaż listę zmienionych plików i proponowaną wiadomość commita.
 - **Zapytaj przed każdą poważną zmianą** i poczekaj na akceptację. Poważna zmiana to m.in.: zmiana schematu bazy lub migracja, zmiana schematu JSON z AI albo promptu, zmiana logiki kalkulacji, zmiana uwierzytelniania lub uprawnień, zmiana konfiguracji Dockera, CI/CD lub deployu, usuwanie plików, zmiana struktury katalogów, zmiana wielu plików naraz.
 - Przy takiej zmianie najpierw przedstaw krótki plan: co, dlaczego, które pliki, jakie ryzyko.
-- Pracuj na gałęziach `feat/...`, `fix/...`, `chore/...`, nigdy bezpośrednio na `main`.
+- Pracuj zgodnie z sekcją „Workflow gita” poniżej.
+
+### Workflow gita
+- **`main`**: gałąź główna, zawsze stabilna. Zmiany trafiają na nią **wyłącznie przez pull request z `dev`**. Nigdy nie commituj ani nie merguj bezpośrednio do `main`.
+- **`dev`**: gałąź deweloperska. **Wszystkie** gałęzie robocze tworzysz od aktualnego `dev` i wracają do `dev` przez pull request.
+- Nazwy gałęzi roboczych: `feat/...` (funkcja), `fix/...` (błąd), `chore/...` (konfiguracja, zależności, porządki). Np. `feat/price-calculation`.
+- Przed rozpoczęciem pracy: `git switch dev && git pull`, potem `git switch -c feat/...`.
+- Przed pull requestem muszą przechodzić: `npm run lint`, `npm run typecheck`, `npm run build` (i testy, gdy powstaną).
+- Nie twórz pull requestów, nie merguj i nie usuwaj gałęzi bez mojej prośby.
 
 ### Zależności
 - **Nie instaluj żadnej biblioteki bez pytania.** Przed instalacją podaj: nazwę, po co jest, licencję, czy jest aktywnie utrzymywana, i czy nie wystarczy to, co już jest w projekcie.
@@ -56,7 +67,13 @@ Projekt jest realizowany przez jedną osobę, która uczy się na nim całego pr
 - Sekrety przekazywane w czasie uruchomienia (`env_file: .env`), nigdy przez `ARG` ani `ENV` w `Dockerfile`, bo zostają w warstwach obrazu.
 - Kontener aplikacji uruchamiany jako użytkownik inny niż `root`.
 - Zmiany w `Dockerfile` i `docker-compose.yml` wymagają mojej zgody.
-- Komendy (`docker compose up` itd.) dopisz do sekcji „Komendy”, gdy pliki Dockera powstaną.
+
+Jak to jest zbudowane:
+- `Dockerfile.dev` służy **tylko do developmentu** (obraz `node:24.23.0-alpine3.24`, użytkownik `node`). Obraz produkcyjny to osobna decyzja.
+- `docker-compose.yml` montuje cały katalog projektu do `/app`, więc zmiany w kodzie widać od razu (hot reload).
+- `node_modules` i `.next` są w osobnych wolumenach kontenera, a nie z hosta (system macOS vs Linux w kontenerze).
+- **Po zmianie `package.json` / `package-lock.json`** przebuduj obraz i odnów wolumeny: `docker compose up --build -V`. Bez `-V` kontener zostanie przy starych `node_modules`.
+- `.env` jest wczytywany przy starcie, jeśli istnieje (`required: false`).
 
 ## Źródła prawdy
 
