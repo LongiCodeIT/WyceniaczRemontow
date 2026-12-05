@@ -1,0 +1,32 @@
+.button {
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  text-align: center;
+  width: 100%;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.primary {
+  background: var(--brand);
+  color: #fff;
+}
+
+.secondary {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.ghost {
+  background: none;
+  color: var(--brand);
+  padding: 8px;
+  width: auto;
+}
