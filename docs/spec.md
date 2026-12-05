@@ -141,7 +141,7 @@ Wykonawca po oględzinach (telefon)
 - Aneksy, czyli zmiany zakresu w trakcie remontu. Silny kandydat na kolejną funkcję (spory o zakres).
 - Ceny materiałów z hurtowni.
 - Wysyłka SMS, płatności, podpis elektroniczny, faktury.
-- Samodzielna rejestracja wielu firm. W MVP konta zakłada administrator.
+- Płatności i plany abonamentowe. Samodzielna rejestracja (e-mail + nazwa firmy) jest w MVP, bo upraszcza demo i pilotaż (decyzja z 2026-12-01).
 - Natywna aplikacja mobilna. MVP to aplikacja webowa działająca na telefonie, z możliwością dodania do ekranu głównego (PWA). Do aplikacji natywnej wracamy tylko wtedy, gdy pilotaż pokaże potrzebę, której web nie spełnia (np. praca offline przez cały dzień, nagrywanie w tle).
 
 ## 10. Dane testowe i weryfikacja
@@ -194,7 +194,7 @@ Etap 4: Monetyzacja
 | Etap | Czas | Zakres | Wynik |
 |---|---|---|---|
 | **0. Walidacja** | tydzień 0 | Rozmowy z 5 wykonawcami (pytania w sekcji 14); zebranie 3–5 prawdziwych notatek lub opisów do scenariuszy | Decyzja: pilotaż czy tylko portfolio |
-| **1. Fundamenty i silnik** | tygodnie 1–4 | **Tydzień 1:** fundamenty projektu (Next.js, linter, formatowanie, Vitest, Supabase, pierwszy deploy), model danych. **Tygodnie 2–4:** cennik z normami zużycia (szablon + import CSV); nagrywanie i test dostawców transkrypcji; rozpoznanie zakresu przez AI; kalkulacja i lista materiałów; 15 scenariuszy z testem automatycznym | Silnik spełniający kryterium ≥ 12/15 |
+| **1. Fundamenty i silnik** | tygodnie 1–4 | **Tydzień 1:** fundamenty projektu (Next.js, linter, formatowanie, Vitest, PostgreSQL w Dockerze, pierwszy deploy), model danych. **Tygodnie 2–4:** cennik z normami zużycia (szablon + import CSV); nagrywanie i test dostawców transkrypcji; rozpoznanie zakresu przez AI; kalkulacja i lista materiałów; 15 scenariuszy z testem automatycznym | Silnik spełniający kryterium ≥ 12/15 |
 | **2. Aplikacja** | tygodnie 5–7 | Logowanie kodem z e-maila i aktywacja konta; ekran sprawdzenia; strona wyceny dla klienta z akceptacją; PDF; statusy i przypomnienia; PWA (ikona na ekranie głównym, zapis nagrań offline) | Pełny przepływ z sekcji 7 |
 | **3. Demo i pilotaż** | tydzień 8 + ok. 4 tygodnie | Strona demo z fikcyjną firmą, wideo, wdrożenie 3–5 wykonawców, zbieranie feedbacku | Portfolio gotowe; dane o użyciu i gotowości do zapłaty |
 | **4. Monetyzacja** | po pilotażu | Płatny plan (sekcja 15), samodzielna rejestracja, płatności, kolejna funkcja z feedbacku (najpewniej aneksy do wyceny) | Pierwsi płacący klienci |
@@ -242,9 +242,11 @@ Uwaga: dane o czasie wyceny i jej skróceniu pochodzą od producentów aplikacji
 | Warstwa | Wybór | Uwagi |
 |---|---|---|
 | Aplikacja (frontend + API) | Next.js + TypeScript | Strona wyceny dla klienta renderowana na serwerze (szybkie otwarcie z linku w SMS-ie) |
-| Silnik (AI + kalkulacja) | Czysty TypeScript w osobnym module (np. `src/engine/`) | Bez zależności od Next.js; wejście i wyjście opisane schematami |
+| Silnik (AI + kalkulacja) | Czysty TypeScript w osobnym module (`src/backend/engine/`) | Bez zależności od Next.js; wejście i wyjście opisane schematami |
 | Walidacja danych | Zod | Jeden schemat do walidacji odpowiedzi AI i typów w kodzie |
-| Baza, pliki, logowanie | Supabase (PostgreSQL), region Frankfurt | Dane i nagrania w UE |
+| Baza danych | PostgreSQL (bez Supabase) + Drizzle ORM, migracje drizzle-kit; lokalnie w Dockerze | Produkcyjny hosting bazy w UE do wyboru; przechowywanie nagrań do ustalenia |
+| Logowanie | Własna implementacja: kod 6-cyfrowy z e-maila, sesje w bazie, samodzielna rejestracja (e-mail + nazwa firmy) | E-mail przez SMTP (nodemailer), lokalnie Mailpit |
+| Struktura kodu | `src/app` (routing), `src/frontend` (UI), `src/backend` (serwer), `src/shared` (wspólne) | Granice warstw pilnowane przez ESLint |
 | Hosting | Vercel, funkcje w regionie `fra1` | Region ustawiony jawnie |
 | Nagrywanie | MediaRecorder w przeglądarce | Zapis offline przez pamięć przeglądarki (IndexedDB) |
 | PDF | Renderowanie tej samej strony wyceny do PDF | Jeden szablon dla strony i PDF |
