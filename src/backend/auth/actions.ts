@@ -14,6 +14,7 @@ import {
   type AuthFormState,
 } from "@/shared/validation/auth";
 
+import { runAfterResponse } from "./after-response";
 import { requestLoginCode, resendLoginCode, verifyLoginCode } from "./login-codes";
 import { clearPendingLoginEmail, getPendingLoginEmail, setPendingLoginEmail } from "./pending-login";
 import { createSession, deleteCurrentSession } from "./sessions";
@@ -23,18 +24,22 @@ function fieldErrorsFrom(error: z.ZodError): AuthFormState["fieldErrors"] {
   return Object.fromEntries(Object.entries(flat).map(([field, messages]) => [field, messages?.[0]]));
 }
 
-// Responses never reveal whether an account exists for the address (no user enumeration).
-// That is also why rate-limit results are never shown: codes are only stored for known
-// addresses, so a "wait a minute" message would itself reveal that the account exists.
-// A rate-limited request simply sends no new code; the previous one stays valid.
+// Responses never reveal whether an account exists for the address (no user enumeration):
+// - the account lookup, storing the code and sending the e-mail run after the response
+//   (runAfterResponse), so the response time is the same for known and unknown addresses;
+// - rate-limit results are never shown: codes are only stored for known addresses, so a
+//   "wait a minute" message would itself reveal the account. A rate-limited request simply
+//   sends no new code; the previous one stays valid.
 export async function loginAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = loginSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
   const { email } = parsed.data;
 
-  if (await findAccountByEmail(email)) {
-    await requestLoginCode({ email, purpose: "login" });
-  }
+  runAfterResponse("send login code", async () => {
+    if (await findAccountByEmail(email)) {
+      await requestLoginCode({ email, purpose: "login" });
+    }
+  });
 
   await setPendingLoginEmail(email);
   redirect(routes.verifyCode);
@@ -48,14 +53,15 @@ export async function registerAction(_prev: AuthFormState, formData: FormData): 
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
   const { email, companyName } = parsed.data;
 
+  // Runs after the response, for the same reasons as in loginAction.
   // Existing account: send a normal login code instead of creating a second company.
-  // Rate-limit results are not shown, for the same reason as in loginAction.
-  const existing = await findAccountByEmail(email);
-  if (existing) {
-    await requestLoginCode({ email, purpose: "login" });
-  } else {
-    await requestLoginCode({ email, purpose: "register", companyName });
-  }
+  runAfterResponse("send registration code", async () => {
+    if (await findAccountByEmail(email)) {
+      await requestLoginCode({ email, purpose: "login" });
+    } else {
+      await requestLoginCode({ email, purpose: "register", companyName });
+    }
+  });
 
   await setPendingLoginEmail(email);
   redirect(routes.verifyCode);
@@ -95,9 +101,11 @@ export async function resendCodeAction(): Promise<AuthFormState> {
   const email = await getPendingLoginEmail();
   if (!email) return { error: "Sesja logowania wygasła. Podaj adres e-mail jeszcze raz." };
 
-  // The same answer whether a code was sent, the address is unknown or the rate limit was hit
-  // (see the comment above loginAction).
-  await resendLoginCode(email);
+  // The same answer, after the same time, whether a code was sent, the address is unknown
+  // or the rate limit was hit (see the comment above loginAction).
+  runAfterResponse("resend login code", async () => {
+    await resendLoginCode(email);
+  });
   return {
     info: "Jeśli konto istnieje, wysłaliśmy nowy kod. Kod można wysłać raz na minutę, najwyżej 5 razy na godzinę.",
   };
