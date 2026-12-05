@@ -6,25 +6,54 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stan projektu
 
-Początek etapu 1: jest pusty szkielet Next.js 16 (App Router, `src/`, TypeScript, ESLint, CSS Modules, npm) i środowisko deweloperskie w Dockerze. Funkcji aplikacji jeszcze nie ma. Nie zgaduj komend, których nie ma w `package.json`.
+Etap 1: Next.js 16 (App Router, `src/`, TypeScript, ESLint, CSS Modules, npm), Docker (aplikacja, PostgreSQL, Mailpit), logowanie i rejestracja kodem z e-maila. Funkcji wyceny jeszcze nie ma. Nie zgaduj komend, których nie ma w `package.json`.
 
 Projekt jest realizowany przez jedną osobę, która uczy się na nim całego procesu. Przy nowych tematach najpierw wyjaśnij podejście, potem pisz kod.
 
 ## Komendy
 
 ```bash
-docker compose up --build   # środowisko deweloperskie w Dockerze (http://localhost:3000)
-docker compose down         # zatrzymanie
+docker compose up --build -V                # aplikacja (:3000), PostgreSQL (:5432), Mailpit (:8025)
+docker compose down                         # zatrzymanie (dane bazy zostają w wolumenie pgdata)
+docker compose exec app npm run db:migrate  # zastosowanie migracji do bazy w Dockerze
 
-npm run dev        # serwer deweloperski bez Dockera
-npm run build      # build produkcyjny
-npm run lint       # ESLint
-npm run typecheck  # next typegen (typy tras, np. LayoutProps) + tsc --noEmit
+npm run db:generate  # nowa migracja SQL po zmianie src/backend/db/schema.ts
+npm run build        # build produkcyjny
+npm run lint         # ESLint (pilnuje też granic warstw, zob. „Struktura projektu”)
+npm run typecheck    # next typegen (typy tras, np. LayoutProps) + tsc --noEmit
 ```
 
-Testów (Vitest) jeszcze nie ma. Dopisz ich komendy tutaj, gdy powstaną.
+Testów (Vitest) jeszcze nie ma. Dopisz ich komendy tutaj, gdy powstaną. `.env` tworzy właściciel projektu na podstawie `.env.example`.
 
-Next.js 16 ma w `next.config.ts` włączone `cacheComponents` i `partialPrefetching` (domyślne ustawienia szablonu). Przed pisaniem stron i pobierania danych sprawdź dokumentację w `node_modules/next/dist/docs/` (zob. `AGENTS.md`).
+Next.js 16 ma w `next.config.ts` włączone `cacheComponents` i `partialPrefetching`. Komponent czytający ciasteczka lub sesję (`cookies()`, `getCurrentUser()`) musi być w `<Suspense>`. Przed pisaniem stron i pobierania danych sprawdź dokumentację w `node_modules/next/dist/docs/` (zob. `AGENTS.md`).
+
+## Struktura projektu
+
+Frontend i backend są rozdzielone na poziomie katalogów w `src/`. Granice pilnuje ESLint (`no-restricted-imports` w `eslint.config.mjs`).
+
+```
+src/
+├─ app/        Routing Next.js (page.tsx, layout.tsx). Cienka warstwa: składa ekrany z frontend/
+│              i pobiera dane z backend/. Bez logiki biznesowej i bez stylów.
+│              (public)/ — strony bez logowania, (contractor)/ — strony wymagające sesji.
+├─ frontend/   UI: komponenty React i CSS Modules.
+│              components/ — wspólne elementy (Button, TextField, Alert),
+│              features/<obszar>/ — ekrany i formularze danego obszaru, styles/ — style globalne.
+├─ backend/    Kod tylko serwerowy (import "server-only"): baza, logowanie, e-mail, logika biznesowa.
+│              db/ (schemat, klient, migracje), auth/, accounts/, mail/; później engine/ (AI + kalkulacja).
+│              Pliki actions.ts ("use server") to jedyne wejście frontendu do backendu.
+├─ shared/     Kod wspólny bez zależności od innych warstw: schematy Zod, typy, ścieżki (routes.ts).
+└─ proxy.ts    Optymistyczne przekierowanie niezalogowanych (dawny middleware).
+```
+
+| Warstwa | Może importować |
+|---|---|
+| `app/` | `frontend/`, `backend/`, `shared/` |
+| `frontend/` | `shared/` oraz wyłącznie `backend/**/actions.ts` |
+| `backend/` | `shared/` |
+| `shared/` | nic z powyższych |
+
+Importy między warstwami zawsze przez alias `@/…`, nie ścieżkami względnymi.
 
 ## Zasady pracy (obowiązkowe)
 
@@ -51,12 +80,12 @@ Next.js 16 ma w `next.config.ts` włączone `cacheComponents` i `partialPrefetch
 - Klucze API, hasła i tokeny trzymaj **wyłącznie w pliku `.env`**. Nigdy w kodzie, testach, `docker-compose.yml`, `Dockerfile` ani w dokumentacji.
 - **Nie czytaj, nie wypisuj i nie edytuj pliku `.env`.** Jeśli potrzebna jest nowa zmienna, dodaj ją do `.env.example` z pustą wartością i komentarzem, do czego służy, a mnie poproś o uzupełnienie `.env`.
 - `.env` musi być w `.gitignore` i `.dockerignore`. `.env.example` jest w repozytorium.
-- Klucze serwerowe (AI, transkrypcja, `service_role` Supabase) nigdy nie trafiają do kodu przeglądarki. W Next.js nie dodawaj im prefiksu `NEXT_PUBLIC_`.
+- Klucze serwerowe (AI, transkrypcja, `DATABASE_URL`) nigdy nie trafiają do kodu przeglądarki. W Next.js nie dodawaj im prefiksu `NEXT_PUBLIC_`.
 - Jeśli zauważysz sekret w kodzie lub historii gita, natychmiast mnie poinformuj.
 
 ### Bezpieczeństwo aplikacji
 - Waliduj każde wejście od użytkownika i każdą odpowiedź AI (Zod).
-- Do bazy tylko zapytania parametryzowane lub klient Supabase. Włączone Row Level Security: wykonawca widzi wyłącznie dane swojej firmy.
+- Do bazy tylko zapytania parametryzowane. Wykonawca widzi wyłącznie dane swojej firmy: każde zapytanie filtruje po `company_id` z sesji (szczegóły w `AGENTS.md`).
 - Link do wyceny dla klienta musi być długim, losowym tokenem, niemożliwym do odgadnięcia.
 - Nie loguj danych osobowych (imion, telefonów, adresów, treści transkrypcji).
 
@@ -92,15 +121,15 @@ Aplikacja webowa (PWA, mobile first) dla wykonawcy remontów: po oględzinach na
 - **Odpowiedź AI jest niezaufana:** walidacja schematem, a `price_item_id` spoza cennika firmy powoduje odrzucenie.
 - **Human in the loop:** żadna wycena nie trafia do klienta bez zatwierdzenia przez wykonawcę.
 - **Dane kontaktowe klienta nie trafiają do AI.** Są przechowywane w osobnych polach.
-- **Dane w UE:** Supabase we Frankfurcie, funkcje Vercel w regionie `fra1`.
+- **Dane w UE:** produkcyjna baza PostgreSQL i pliki w regionie UE (dostawca do wyboru), funkcje Vercel w regionie `fra1`.
 
-## Planowana architektura (decyzja w spec.md, sekcja 15.1)
+## Architektura (decyzje w spec.md, sekcja 15.1, i w AGENTS.md)
 
 Jedno repozytorium, TypeScript wszędzie:
 
 - **Next.js:** UI wykonawcy, API (Route Handlers / Server Actions), strona wyceny dla klienta renderowana na serwerze (otwierana z linku w SMS-ie, musi ładować się szybko).
-- **`src/engine/`:** silnik w czystym TypeScripcie, **bez zależności od Next.js i Reacta**. Transkrypcja, wywołanie AI, walidacja (Zod), kalkulacja, lista materiałów. Wejście i wyjście opisane schematami Zod, które są też typami dla UI.
-- **Supabase:** PostgreSQL, przechowywanie nagrań, logowanie kodem jednorazowym z e-maila (bez haseł).
+- **`src/backend/engine/`:** silnik w czystym TypeScripcie, **bez zależności od Next.js i Reacta**. Transkrypcja, wywołanie AI, walidacja (Zod), kalkulacja, lista materiałów. Wejście i wyjście opisane schematami Zod, które są też typami dla UI.
+- **PostgreSQL + Drizzle** (bez Supabase, zob. `AGENTS.md`): lokalnie w Dockerze; własne logowanie kodem jednorazowym z e-maila (bez haseł); przechowywanie nagrań do ustalenia.
 - **Vitest:** testy jednostkowe kalkulacji oraz zestaw 15 scenariuszy (evals) porównujący wynik AI z oczekiwaną listą pozycji. Scenariusz przechodzi, gdy zgadzają się pozycje, a ilości mieszczą się w ±10%. Każda zmiana promptu wymaga ponownego uruchomienia evals.
 - **PWA:** manifest + service worker; nagrania bez zasięgu zapisywane w IndexedDB i wysyłane po odzyskaniu połączenia.
 
