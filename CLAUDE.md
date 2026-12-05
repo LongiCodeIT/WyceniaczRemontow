@@ -21,9 +21,11 @@ npm run db:generate  # nowa migracja SQL po zmianie src/backend/db/schema.ts
 npm run build        # build produkcyjny
 npm run lint         # ESLint (pilnuje też granic warstw, zob. „Struktura projektu”)
 npm run typecheck    # next typegen (typy tras, np. LayoutProps) + tsc --noEmit
+npm test             # Vitest, jednorazowo (testy: src/**/*.test.ts, obok testowanego pliku)
+npm run test:watch   # Vitest w trybie obserwowania zmian
 ```
 
-Testów (Vitest) jeszcze nie ma. Dopisz ich komendy tutaj, gdy powstaną. `.env` tworzy właściciel projektu na podstawie `.env.example`.
+Vitest jest w wersji 4, bo wersja 5 wymaga Node 22+ (lokalnie jest Node 20). Testy działają w środowisku `node`, bez bazy danych: zależności (baza, `cookies()`, `after()`) zastępuj przez `vi.mock`. Pakiet `server-only` jest w testach podmieniony na pusty moduł (`vitest.config.mts`). `.env` tworzy właściciel projektu na podstawie `.env.example`.
 
 Next.js 16 ma w `next.config.ts` włączone `cacheComponents` i `partialPrefetching`. Komponent czytający ciasteczka lub sesję (`cookies()`, `getCurrentUser()`) musi być w `<Suspense>`. Przed pisaniem stron i pobierania danych sprawdź dokumentację w `node_modules/next/dist/docs/` (zob. `AGENTS.md`).
 
@@ -68,7 +70,7 @@ Importy między warstwami zawsze przez alias `@/…`, nie ścieżkami względnym
 - **`dev`**: gałąź deweloperska. **Wszystkie** gałęzie robocze tworzysz od aktualnego `dev` i wracają do `dev` przez pull request.
 - Nazwy gałęzi roboczych: `feat/...` (funkcja), `fix/...` (błąd), `chore/...` (konfiguracja, zależności, porządki). Np. `feat/price-calculation`.
 - Przed rozpoczęciem pracy: `git switch dev && git pull`, potem `git switch -c feat/...`.
-- Przed pull requestem muszą przechodzić: `npm run lint`, `npm run typecheck`, `npm run build` (i testy, gdy powstaną).
+- Przed pull requestem muszą przechodzić: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 - Nie twórz pull requestów, nie merguj i nie usuwaj gałęzi bez mojej prośby.
 
 ### Zależności
